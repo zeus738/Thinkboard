@@ -1,0 +1,13 @@
+{
+  "name": "mern",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "build": "npm install --prefix ./1/backend && npm install --prefix ./1/frontend && npm run build --prefix ./1/frontend",
+    "start" : "npm run start --prefix ./1/backend"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

@@ -1,40 +1,49 @@
 import express from 'express';
-//here we import the the variable router via another variable storing the router varibale in it.
 import notesRoutes from './routes/notesRoutes.js';
 import { connectDB } from './config/db.js';
 import dotenv from 'dotenv';
-import ratelimit from './config/upstash.js';
 import ratelimiter from './middleware/rate_limiter.js';
 import cors from 'cors';
-dotenv.config({
-    path:'./.env'
-});
-const app= express();
-const PORT = process.env.PORT || 5000;
-app.use(cors({
-    orirgin : "http://localhost:5173/",//use arrays if there are more than 1 url value
-}))//this should be at the top of the others because we call this then the rate limiter
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-app.use(express.json());//this middleware will parse JSON bodies : req.body
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename); // Points directly to 1/backend/src
+
+dotenv.config({
+  path: path.join(__dirname, '../.env'), // Always finds 1/backend/.env regardless of where npm start is run
+});
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+
+if (process.env.NODE_ENV !== 'production') {
+  app.use(
+    cors({
+      origin: 'http://localhost:5173',
+    })
+  );
+}
+
+app.use(express.json());
 app.use(ratelimiter);
 
-//app.use(cors());//this allows all the request from all the urls or we can also specify the url
+// 1. API routes MUST come BEFORE the static frontend catch-all
+app.use('/api/notes', notesRoutes);
 
+// 2. Serve built React frontend in production AFTER API routes
+if (process.env.NODE_ENV === 'production') {
+  const frontendDistPath = path.join(__dirname, '../../frontend/dist');
+  app.use(express.static(frontendDistPath));
 
-//simple custom middle-ware
-// app.use((req,res,next)=>{
-//     console.log(`The request method is ${req.method} and the the url is ${req.url}`);
-//     next();    
-// })
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(frontendDistPath, 'index.html'));
+  });
+}
 
-
-app.use('/api/notes' , notesRoutes);
-
-await connectDB().then(()=>{
-    app.listen(PORT,()=>{
-        console.log('Server listening at port', PORT);
-    })
-});//once wee connect to db then only the app is connected to the port
-//middleware
-
+await connectDB().then(() => {
+  app.listen(PORT, () => {
+    console.log('Server listening at port', PORT);
+  });
+});
 
